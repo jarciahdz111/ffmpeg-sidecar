@@ -9,6 +9,10 @@ services:
       BIFROST_URL: ${BIFROST_URL}
       BIFROST_VK: ${BIFROST_VK}
       PUBLIC_BASE: ${PUBLIC_BASE}
+      TTS_BASE_URL: ${TTS_BASE_URL}
+      TTS_API_KEY: ${TTS_API_KEY}
+      TTS_MODEL: ${TTS_MODEL}
+      DEFAULT_VOICE: ${DEFAULT_VOICE}
     volumes:
       - ffmpeg_videos:/data/videos
     networks:

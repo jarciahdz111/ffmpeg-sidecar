@@ -6,6 +6,12 @@ TOKEN = os.environ.get("FF_TOKEN", "")
 FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 BIFROST_URL = os.environ.get("BIFROST_URL", "").rstrip("/")
 BIFROST_VK = os.environ.get("BIFROST_VK", "")
+# TTS configurable (por defecto Edge-TTS; swappeable a Kokoro/OpenAI cambiando estas envs)
+TTS_BASE_URL = os.environ.get("TTS_BASE_URL", BIFROST_URL).rstrip("/")
+TTS_API_KEY = os.environ.get("TTS_API_KEY", "")
+TTS_MODEL = os.environ.get("TTS_MODEL", "tts-1")
+TTS_VK = os.environ.get("TTS_VK", "")  # opcional: header x-bf-vk si el TTS va por Bifrost
+DEFAULT_VOICE = os.environ.get("DEFAULT_VOICE", "es-CO-SalomeNeural")
 PUBLIC_BASE = os.environ.get("PUBLIC_BASE", "").rstrip("/")
 VID_DIR = "/data/videos"
 os.makedirs(VID_DIR, exist_ok=True)
@@ -37,9 +43,14 @@ def ffprobe_dur(path):
 
 
 def tts(text, voice, model, out):
-    body = json.dumps({"model": model, "voice": voice, "input": text, "response_format": "mp3"}).encode()
-    req = urllib.request.Request(BIFROST_URL + "/v1/audio/speech", data=body,
-                                 headers={"x-bf-vk": BIFROST_VK, "Content-Type": "application/json"}, method="POST")
+    headers = {"Content-Type": "application/json"}
+    if TTS_API_KEY:
+        headers["Authorization"] = "Bearer " + TTS_API_KEY
+    if TTS_VK:
+        headers["x-bf-vk"] = TTS_VK
+    body = json.dumps({"model": model or TTS_MODEL, "voice": voice or DEFAULT_VOICE,
+                       "input": text, "response_format": "mp3"}).encode()
+    req = urllib.request.Request(TTS_BASE_URL + "/v1/audio/speech", data=body, headers=headers, method="POST")
     with urllib.request.urlopen(req, timeout=90) as resp, open(out, "wb") as f:
         f.write(resp.read())
 
@@ -76,8 +87,8 @@ def _render(data):
     w = int(data.get("width", 1080))
     h = int(data.get("height", 1920))
     subs = data.get("subtitles", True)
-    voice = data.get("voice", "alloy")
-    model = data.get("tts_model", "openai/tts-1")
+    voice = data.get("voice") or DEFAULT_VOICE
+    model = data.get("tts_model") or TTS_MODEL
     music_url = data.get("music_url")
     fallback_dur = float(data.get("duration", 4))
     min_dur = float(data.get("min_dur", 4.0))
