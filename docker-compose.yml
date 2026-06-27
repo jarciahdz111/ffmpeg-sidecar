@@ -1,0 +1,35 @@
+services:
+  ffmpeg-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      FF_TOKEN: ${FF_TOKEN}
+      BIFROST_URL: ${BIFROST_URL}
+      BIFROST_VK: ${BIFROST_VK}
+      PUBLIC_BASE: ${PUBLIC_BASE}
+    volumes:
+      - ffmpeg_videos:/data/videos
+    networks:
+      - dokploy-network
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=dokploy-network"
+      - "traefik.http.routers.ffmpeg.rule=Host(`ffmpeg.hyperquantum.com.co`)"
+      - "traefik.http.routers.ffmpeg.entrypoints=websecure"
+      - "traefik.http.routers.ffmpeg.tls.certresolver=letsencrypt"
+      - "traefik.http.services.ffmpeg.loadbalancer.server.port=8080"
+
+volumes:
+  ffmpeg_videos:
+
+networks:
+  dokploy-network:
+    external: true
