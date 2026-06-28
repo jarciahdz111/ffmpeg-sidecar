@@ -30,6 +30,38 @@ def health():
     return "ok"
 
 
+@app.get("/videos-list")
+def videos_list():
+    if TOKEN and request.headers.get("x-ff-token") != TOKEN:
+        return jsonify(error="unauthorized"), 401
+    files = []
+    for fn in os.listdir(VID_DIR):
+        if fn.endswith(".mp4"):
+            files.append({"name": fn, "size": os.path.getsize(os.path.join(VID_DIR, fn))})
+    return jsonify(count=len(files), total_bytes=sum(f["size"] for f in files), files=files)
+
+
+@app.post("/cleanup")
+def cleanup():
+    if TOKEN and request.headers.get("x-ff-token") != TOKEN:
+        return jsonify(error="unauthorized"), 401
+    data = request.get_json(silent=True) or {}
+    keep = set(data.get("keep") or [])
+    deleted = 0
+    freed = 0
+    for fn in os.listdir(VID_DIR):
+        if not fn.endswith(".mp4") or fn in keep:
+            continue
+        p = os.path.join(VID_DIR, fn)
+        try:
+            freed += os.path.getsize(p)
+            os.remove(p)
+            deleted += 1
+        except Exception:
+            pass
+    return jsonify(deleted=deleted, freed_bytes=freed, kept=len(keep))
+
+
 def run(cmd):
     return subprocess.run(cmd, capture_output=True, text=True)
 
